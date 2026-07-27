@@ -6,7 +6,7 @@ temperatura mínima diaria y la ocurrencia de heladas en el Altiplano de Puno
 (3,808–4,470 m s. n. m.).
 
 [![DOI](https://img.shields.io/badge/DOI-10.14569%2FIJACSA.2025.0160992-1d4ed8?style=flat-square)](https://doi.org/10.14569/IJACSA.2025.0160992)
-[![IJACSA](https://img.shields.io/badge/IJACSA-Vol._16_No._9_(2025)-64748b?style=flat-square)](https://thesai.org/Publications/ViewPaper?Volume=16&Issue=9&Code=ijacsa&SerialNo=92)
+[![IJACSA](https://img.shields.io/badge/IJACSA-Vol._16_No._9_%282025%29-64748b?style=flat-square)](https://thesai.org/Publications/ViewPaper?Volume=16&Issue=9&Code=ijacsa&SerialNo=92)
 [![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-15803d?style=flat-square)](LICENSE)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776ab?style=flat-square)](https://www.python.org/)
 [![Demo](https://img.shields.io/badge/Demo-frost.ginit.dev-0f2444?style=flat-square)](https://frost.ginit.dev)
@@ -28,6 +28,11 @@ pregunta concreta: ¿pueden el aprendizaje automático y el profundo superar a l
 métodos estadísticos tradicionales lo suficiente como para sostener un sistema
 operativo de alerta temprana en condiciones tropicales de gran altitud?
 
+![Las 13 estaciones meteorológicas del Altiplano de Puno, coloreadas por altitud](figures/paper/study_area_map.png)
+
+*Las 13 estaciones, coloreadas por altitud, desde Desaguadero (3,808 m) en la frontera
+con Bolivia hasta Crucero Alto (4,470 m). El lago Titicaca en azul.*
+
 Se entrenan y evalúan doce modelos sobre los mismos datos, con partición cronológica:
 
 | Familia | Modelos |
@@ -45,6 +50,11 @@ definida como T_mín ≤ 0 °C (clasificación).
 * * *
 
 ## Resultados principales
+
+![Comparación de los doce modelos: RMSE, MAE, R² y TSS](figures/paper/model_performance_comparison.png)
+
+*RMSE, MAE, R² y TSS de detección de heladas. Azul: aprendizaje automático y profundo.
+Rojo: modelos estadísticos de referencia.*
 
 Conjunto de prueba (2024 – septiembre de 2025), 8,190 observaciones:
 
@@ -72,10 +82,27 @@ en pronóstico meteorológico de eventos.
   afirmativamente a la pregunta de investigación en este contexto.
 - El recall de LSTM (0.88) supera al de XGBoost (0.86): los modelos recurrentes siguen
   mejor los episodios de helada de varios días, aunque su error puntual sea algo mayor.
-- El predictor dominante es la temperatura mínima del día anterior (32.1 % de la
-  ganancia en XGBoost), coherente con la memoria térmica del suelo altiplánico bajo
-  enfriamiento radiativo nocturno.
 - Intervalo de predicción bootstrap al 95 % del ensamble: ±0.80 °C.
+
+### Qué usa realmente el modelo
+
+![Las 15 variables más importantes según XGBoost](figures/paper/feature_importance_xgboost.png)
+
+Domina la memoria térmica: la temperatura mínima del día anterior (`tmin_lag1`, 0.276)
+más las medias móviles de 3 y 7 días de la mínima, libres de fuga (`tmin_ma3_safe` 0.248
+y `tmin_ma7_safe` 0.161), concentran cerca de dos tercios de la ganancia del modelo. El
+enfriamiento radiativo nocturno del Altiplano está fuertemente autocorrelacionado entre
+noches consecutivas. La humedad y la presión entran solo a través de sus rezagos, con
+una participación pequeña cada una.
+
+### En contexto internacional
+
+![RMSE frente a estudios publicados y modelos de referencia](figures/paper/international_benchmarking.png)
+
+Con 1.78 °C, el XGBoost por sí solo queda por debajo del umbral de 2 °C que suele
+tomarse como aprovechable en agricultura, cerca de los resultados publicados para
+regiones templadas con redes de observación más densas, y muy por delante del ARIMA
+clásico (3.20 °C) y del modelo de persistencia (4.50 °C) sobre estos datos.
 
 ### Sobre la fuga de datos
 

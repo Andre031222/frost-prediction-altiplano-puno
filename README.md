@@ -5,7 +5,7 @@ machine learning and deep learning approaches to daily minimum temperature and
 frost prediction over the Puno Altiplano (3,808–4,470 m a.s.l.).
 
 [![DOI](https://img.shields.io/badge/DOI-10.14569%2FIJACSA.2025.0160992-1d4ed8?style=flat-square)](https://doi.org/10.14569/IJACSA.2025.0160992)
-[![IJACSA](https://img.shields.io/badge/IJACSA-Vol._16_No._9_(2025)-64748b?style=flat-square)](https://thesai.org/Publications/ViewPaper?Volume=16&Issue=9&Code=ijacsa&SerialNo=92)
+[![IJACSA](https://img.shields.io/badge/IJACSA-Vol._16_No._9_%282025%29-64748b?style=flat-square)](https://thesai.org/Publications/ViewPaper?Volume=16&Issue=9&Code=ijacsa&SerialNo=92)
 [![License: MIT](https://img.shields.io/badge/License-MIT-15803d?style=flat-square)](LICENSE)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776ab?style=flat-square)](https://www.python.org/)
 [![Live demo](https://img.shields.io/badge/Live_demo-frost.ginit.dev-0f2444?style=flat-square)](https://frost.ginit.dev)
@@ -27,6 +27,11 @@ machine learning and deep learning can outperform traditional statistical foreca
 under extreme high-altitude tropical conditions by enough to support an operational
 early warning system.
 
+![The 13 meteorological stations of the Puno Altiplano, coloured by elevation](figures/paper/study_area_map.png)
+
+*The 13 stations, coloured by elevation, from Desaguadero (3,808 m) on the Bolivian
+border to Crucero Alto (4,470 m). Lake Titicaca in blue.*
+
 Twelve models are trained and evaluated on the same data, split chronologically:
 
 | Family | Models |
@@ -43,6 +48,11 @@ temperature (regression) and frost occurrence, defined as T_min ≤ 0 °C (class
 * * *
 
 ## Key results
+
+![Model performance comparison: RMSE, MAE, R² and TSS for the twelve models](figures/paper/model_performance_comparison.png)
+
+*RMSE, MAE, R² and frost-detection TSS. Blue: machine learning and deep learning.
+Red: statistical baselines.*
 
 Test set (2024 – September 2025), 8,190 observations:
 
@@ -70,10 +80,26 @@ meteorological event forecasting.
   in the affirmative for this setting.
 - LSTM recall (0.88) exceeds XGBoost (0.86): recurrent models track multi-day frost
   episodes better, even though their point error is slightly higher.
-- The dominant predictor is the previous day's minimum temperature (32.1% of XGBoost
-  gain), consistent with the thermal memory of Altiplano soil under nocturnal
-  radiative cooling.
 - Ensemble 95% bootstrap prediction interval: ±0.80 °C.
+
+### What the model actually uses
+
+![Top 15 XGBoost feature importances](figures/paper/feature_importance_xgboost.png)
+
+Thermal memory dominates: the previous day's minimum temperature (`tmin_lag1`, 0.276)
+plus the leakage-free 3- and 7-day moving averages of the minimum (`tmin_ma3_safe` 0.248,
+`tmin_ma7_safe` 0.161) account for roughly two thirds of the model's gain. Nocturnal
+radiative cooling in the Altiplano is strongly autocorrelated across consecutive nights.
+Humidity and pressure enter only through their lags, with a small share each.
+
+### In international context
+
+![RMSE compared with published studies and naive baselines](figures/paper/international_benchmarking.png)
+
+At 1.78 °C the standalone XGBoost sits below the 2 °C threshold usually taken as
+agriculturally usable, close to results reported for temperate regions with denser
+observation networks, and well ahead of classical ARIMA (3.20 °C) and persistence
+(4.50 °C) on this data.
 
 ### On data leakage
 
