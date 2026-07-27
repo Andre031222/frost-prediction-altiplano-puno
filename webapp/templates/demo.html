@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block title %}Demo — Predictor de Heladas{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Predictor de Heladas</h1>
+    <p class="lead">Modelo XGBoost entrenado con 25 años de datos NASA POWER (Altiplano Peruano)<br>
+      <span style="font-size:0.85rem;opacity:.8;">Implementación del modelo publicado — DOI: 10.14569/IJACSA.2025.0160992</span>
+    </p>
+  </div>
+</div>
+
+<div class="section">
+  <div class="container">
+    <div class="row g-4">
+
+      <!-- Panel de entrada -->
+      <div class="col-lg-5">
+        <div class="demo-panel">
+          <div class="panel-title">Parámetros de entrada</div>
+
+          <!-- Estación -->
+          <div class="mb-3">
+            <label class="form-label">Estación meteorológica</label>
+            <select class="form-select" id="station-select">
+              {% for s in stations %}
+              <option value="{{ s.id }}" data-elev="{{ s.elevation }}">
+                {{ s.name }} ({{ s.elevation }} m.s.n.m.)
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Fecha -->
+          <div class="mb-3">
+            <label class="form-label">Fecha de predicción</label>
+            <input type="date" class="form-control" id="pred-date">
+            <div class="form-text">Determina la estación del año (mes, semana)</div>
+          </div>
+
+          <!-- T_max hoy -->
+          <div class="mb-3">
+            <label class="form-label">Temperatura máxima de hoy (T_max)</label>
+            <div class="range-row">
+              <input type="range" class="form-range" id="t-max" min="0" max="25" step="0.5" value="14">
+              <span class="range-val" id="t-max-val">14.0°C</span>
+            </div>
+            <div class="form-text">Rango típico Altiplano: 5–22°C</div>
+          </div>
+
+          <!-- Serie T_min últimos 7 días -->
+          <div class="mb-3">
+            <label class="form-label d-flex justify-content-between">
+              <span>T_min últimos 7 días <small class="text-muted">(lag1 = ayer, …, lag7)</small></span>
+              <span class="badge bg-primary" title="Variable más importante del modelo">32.1% imp.</span>
+            </label>
+            <div id="tmin-series-inputs" class="d-flex flex-column gap-2"></div>
+            <div class="form-text mt-1">
+              Ayer es el más importante. Los días restantes se usan para calcular medias móviles y desviación estándar.
+            </div>
+          </div>
+
+          <!-- T_max ayer -->
+          <div class="mb-3">
+            <label class="form-label">T_max de ayer</label>
+            <div class="range-row">
+              <input type="range" class="form-range" id="t-max-yest" min="0" max="25" step="0.5" value="14">
+              <span class="range-val" id="t-max-yest-val">14.0°C</span>
+            </div>
+          </div>
+
+          <!-- Sección avanzada -->
+          <div class="mb-3">
+            <button class="btn btn-sm btn-outline-secondary w-100 mb-2" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#advanced-inputs" aria-expanded="true">
+              <i class="bi bi-sliders"></i> Variables meteorológicas adicionales
+            </button>
+            <div class="collapse show" id="advanced-inputs">
+              <div class="mb-2">
+                <label class="form-label mb-1" style="font-size:0.83rem;">Humedad relativa hoy (%)</label>
+                <div class="range-row">
+                  <input type="range" class="form-range" id="humidity" min="10" max="100" step="1" value="55">
+                  <span class="range-val" id="humidity-val">55%</span>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label mb-1" style="font-size:0.83rem;">Humedad relativa ayer (%)</label>
+                <div class="range-row">
+                  <input type="range" class="form-range" id="humidity-yest" min="10" max="100" step="1" value="55">
+                  <span class="range-val" id="humidity-yest-val">55%</span>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label mb-1" style="font-size:0.83rem;">Presión atmosférica hoy (hPa)</label>
+                <div class="range-row">
+                  <input type="range" class="form-range" id="pressure" min="570" max="680" step="1" value="640">
+                  <span class="range-val" id="pressure-val">640 hPa</span>
+                </div>
+                <div class="form-text">Altiplano: ~620–665 hPa</div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label mb-1" style="font-size:0.83rem;">Presión atmosférica ayer (hPa)</label>
+                <div class="range-row">
+                  <input type="range" class="form-range" id="pressure-yest" min="570" max="680" step="1" value="640">
+                  <span class="range-val" id="pressure-yest-val">640 hPa</span>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label mb-1" style="font-size:0.83rem;">Velocidad del viento (m/s)</label>
+                <div class="range-row">
+                  <input type="range" class="form-range" id="wind" min="0" max="12" step="0.5" value="2.5">
+                  <span class="range-val" id="wind-val">2.5 m/s</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary w-100 btn-lg" id="predict-btn" onclick="runPrediction()">
+            <i class="bi bi-lightning-charge"></i> Predecir temperatura mínima
+          </button>
+
+          <div class="alert alert-success mt-3" style="font-size:0.78rem;">
+            <strong><i class="bi bi-check-circle"></i> Modelo real:</strong>
+            XGBoost entrenado y serializado del paper (post-corrección de fuga de datos).
+            Usa 26 features incluyendo lags, medias móviles y desviación estándar de T_min.
+            RMSE = 1.78°C, R² = 0.918.
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel de resultado -->
+      <div class="col-lg-7">
+        <div class="demo-panel">
+          <div class="panel-title d-flex align-items-center justify-content-between">
+            <span>Resultado de la predicción</span>
+            <span class="live-badge" id="result-live-badge" style="opacity:0;transition:opacity .3s;">actualizando</span>
+          </div>
+
+          <!-- Placeholder -->
+          <div class="result-placeholder" id="result-placeholder">
+            <div class="icon"><i class="bi bi-thermometer-half"></i></div>
+            <div style="font-size:0.9rem;font-weight:500;">Los resultados aparecerán automáticamente</div>
+            <div style="font-size:0.8rem;">Mueve cualquier slider para ver la predicción en tiempo real</div>
+          </div>
+
+          <!-- Resultado -->
+          <div id="result-content" style="display:none;">
+
+            <div class="d-flex align-items-end gap-4 mb-4 pb-4" style="border-bottom:1px solid var(--border);">
+              <div>
+                <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">T_min predicha</div>
+                <div>
+                  <span class="temp-display" id="res-temp">-</span>
+                  <span class="temp-unit">°C</span>
+                </div>
+                <div id="frost-pill" class="frost-pill frost-none">Sin helada</div>
+              </div>
+              <div class="flex-fill">
+                <div class="info-row">
+                  <span class="info-label">Probabilidad de helada</span>
+                  <span class="info-value" id="res-prob">-</span>
+                </div>
+                <div class="prob-track">
+                  <div class="prob-fill" id="prob-bar" style="width:0%;"></div>
+                </div>
+                <div class="info-row mt-2">
+                  <span class="info-label">IC 95% (±RMSE)</span>
+                  <span class="info-value" id="res-ci">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Severidad</span>
+                  <span class="info-value" id="res-severity">-</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-6 col-md-3">
+                <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Modelo</div>
+                <div style="font-size:0.85rem;font-weight:600;" id="res-model">XGBoost</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">RMSE</div>
+                <div style="font-size:0.85rem;font-weight:600;" id="res-rmse">1.78°C</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">R²</div>
+                <div style="font-size:0.85rem;font-weight:600;" id="res-r2">0.918</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Estación</div>
+                <div style="font-size:0.85rem;font-weight:600;" id="res-station">-</div>
+              </div>
+            </div>
+
+            <!-- Importancia de variables -->
+            <div>
+              <div style="font-size:0.76rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Importancia de variables en el modelo XGBoost (paper)</div>
+              <div class="d-flex flex-column gap-2" style="font-size:0.82rem;">
+                <div>
+                  <div class="d-flex justify-content-between mb-1">
+                    <span style="color:var(--muted);">T_min ayer (lag1)</span>
+                    <span style="font-weight:600;">32.1%</span>
+                  </div>
+                  <div class="prob-track"><div class="prob-fill" style="width:32.1%;"></div></div>
+                </div>
+                <div>
+                  <div class="d-flex justify-content-between mb-1">
+                    <span style="color:var(--muted);">T_max lag 1 día</span>
+                    <span style="font-weight:600;">15.8%</span>
+                  </div>
+                  <div class="prob-track"><div class="prob-fill" style="width:15.8%;"></div></div>
+                </div>
+                <div>
+                  <div class="d-flex justify-content-between mb-1">
+                    <span style="color:var(--muted);">Media móvil 3d T_min</span>
+                    <span style="font-weight:600;">12.4%</span>
+                  </div>
+                  <div class="prob-track"><div class="prob-fill" style="width:12.4%;"></div></div>
+                </div>
+                <div>
+                  <div class="d-flex justify-content-between mb-1">
+                    <span style="color:var(--muted);">Humedad relativa</span>
+                    <span style="font-weight:600;">11.7%</span>
+                  </div>
+                  <div class="prob-track"><div class="prob-fill" style="width:11.7%;"></div></div>
+                </div>
+                <div>
+                  <div class="d-flex justify-content-between mb-1">
+                    <span style="color:var(--muted);">Presión atmosférica</span>
+                    <span style="font-weight:600;">8.9%</span>
+                  </div>
+                  <div class="prob-track"><div class="prob-fill" style="width:8.9%;"></div></div>
+                </div>
+              </div>
+            </div>
+
+          </div><!-- /result-content -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+'use strict';
+
+/* ── Helpers slider → display ── */
+function syncRange(id, dispId, suffix, digits) {
+  const inp = document.getElementById(id);
+  const disp = document.getElementById(dispId);
+  inp.addEventListener('input', () => {
+    const v = parseFloat(inp.value);
+    disp.textContent = (digits === 0 ? Math.round(v) : v.toFixed(digits)) + suffix;
+    scheduleLive();
+  });
+}
+
+syncRange('t-max',         't-max-val',        '°C',   1);
+syncRange('t-max-yest',    't-max-yest-val',   '°C',   1);
+syncRange('wind',          'wind-val',         ' m/s', 1);
+syncRange('pressure',      'pressure-val',     ' hPa', 0);
+syncRange('pressure-yest', 'pressure-yest-val',' hPa', 0);
+
+['humidity','humidity-yest'].forEach(id => {
+  document.getElementById(id).addEventListener('input', function () {
+    document.getElementById(id + '-val').textContent = this.value + '%';
+    scheduleLive();
+  });
+});
+
+/* ── Presión según elevación de estación ── */
+document.getElementById('station-select').addEventListener('change', function () {
+  const elev = parseInt(this.options[this.selectedIndex].dataset.elev);
+  const p = Math.max(570, Math.min(680, Math.round(640 - (elev - 3825) * 0.065)));
+  ['pressure','pressure-yest'].forEach(id => {
+    document.getElementById(id).value = p;
+    document.getElementById(id + '-val').textContent = p + ' hPa';
+  });
+  scheduleLive();
+});
+
+document.getElementById('pred-date').addEventListener('change', scheduleLive);
+
+/* ── Serie T_min lag1..lag7 ── */
+const lagLabels = [
+  'Ayer (lag1) — más importante',
+  'Hace 2 días (lag2)',
+  'Hace 3 días (lag3)',
+  'Hace 4 días',
+  'Hace 5 días',
+  'Hace 6 días',
+  'Hace 7 días (lag7)',
+];
+
+function buildTminSeries() {
+  const c = document.getElementById('tmin-series-inputs');
+  c.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const def = 2.0;
+    c.innerHTML += `
+      <div class="d-flex align-items-center gap-2">
+        <span class="lag-label">${lagLabels[i]}</span>
+        <input type="range" class="form-range flex-fill" id="tmin-lag${i+1}"
+               min="-15" max="12" step="0.5" value="${def}">
+        <span class="range-val" id="tmin-lag${i+1}-val">${def.toFixed(1)}°C</span>
+      </div>`;
+  }
+  for (let i = 1; i <= 7; i++) {
+    syncRange(`tmin-lag${i}`, `tmin-lag${i}-val`, '°C', 1);
+  }
+}
+buildTminSeries();
+
+/* ── Fecha por defecto = hoy ── */
+(function () {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  document.getElementById('pred-date').value = `${d.getFullYear()}-${mm}-${dd}`;
+})();
+
+/* ── Live prediction (debounced) ── */
+let _liveTimer = null;
+let _firstPredDone = false;
+
+function scheduleLive() {
+  clearTimeout(_liveTimer);
+  showLiveBadge(true);
+  _liveTimer = setTimeout(runPrediction, 600);
+}
+
+function showLiveBadge(on) {
+  const b = document.getElementById('result-live-badge');
+  b.style.opacity = on ? '1' : '0';
+}
+
+/* ── Predicción principal ── */
+async function runPrediction() {
+  const btn = document.getElementById('predict-btn');
+  btn.disabled = true;
+  if (!_firstPredDone) {
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Calculando...';
+  }
+
+  const tminSeries = [];
+  for (let i = 1; i <= 7; i++) {
+    tminSeries.push(parseFloat(document.getElementById(`tmin-lag${i}`).value));
+  }
+
+  const payload = {
+    station_id:         parseInt(document.getElementById('station-select').value),
+    date:               document.getElementById('pred-date').value,
+    t_max:              parseFloat(document.getElementById('t-max').value),
+    t_max_yesterday:    parseFloat(document.getElementById('t-max-yest').value),
+    tmin_series:        tminSeries,
+    humidity:           parseFloat(document.getElementById('humidity').value),
+    humidity_yesterday: parseFloat(document.getElementById('humidity-yest').value),
+    pressure:           parseFloat(document.getElementById('pressure').value),
+    pressure_yesterday: parseFloat(document.getElementById('pressure-yest').value),
+    wind_speed:         parseFloat(document.getElementById('wind').value),
+  };
+
+  try {
+    const resp = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      console.warn('Predict error:', data.error);
+      return;
+    }
+    showResult(data);
+    _firstPredDone = true;
+  } catch (e) {
+    console.warn('Predict fetch error:', e);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-lightning-charge"></i> Predecir temperatura mínima';
+    showLiveBadge(false);
+  }
+}
+
+/* ── Renderizar resultado ── */
+function showResult(d) {
+  const placeholder = document.getElementById('result-placeholder');
+  const content     = document.getElementById('result-content');
+
+  if (placeholder.style.display !== 'none') {
+    placeholder.style.display = 'none';
+    content.style.display = 'block';
+    content.style.animation = 'fadeInUp .35s ease both';
+  }
+
+  /* Temperatura con micro-animación */
+  const tempEl = document.getElementById('res-temp');
+  const prev = parseFloat(tempEl.textContent) || 0;
+  const next = d.t_min_predicted;
+  if (Math.abs(prev - next) > 0.05) {
+    tempEl.style.animation = 'none';
+    void tempEl.offsetWidth;
+    tempEl.style.animation = 'tempPop .4s ease both';
+  }
+  tempEl.textContent = next.toFixed(1);
+
+  /* Clase de temperatura */
+  const tempDisplay = tempEl.closest ? tempEl : document.querySelector('.temp-display');
+  tempDisplay.className = 'temp-display ' + window.tempClass(next);
+
+  /* Clasificación */
+  const pill = document.getElementById('frost-pill');
+  const levelMap = {
+    none:     ['frost-none',     'Sin helada'],
+    light:    ['frost-light',    'Helada leve'],
+    moderate: ['frost-moderate', 'Helada moderada'],
+    severe:   ['frost-severe',   'Helada severa'],
+  };
+  const [cls, label] = levelMap[d.level] || ['frost-none', d.severity || 'N/A'];
+  pill.className = 'frost-pill ' + cls;
+  pill.textContent = label;
+
+  /* Barra probabilidad */
+  document.getElementById('res-prob').textContent = d.frost_probability.toFixed(1) + '%';
+  document.getElementById('prob-bar').style.width = d.frost_probability + '%';
+
+  /* IC y severidad */
+  document.getElementById('res-ci').textContent =
+    '[' + d.confidence_interval[0].toFixed(1) + '°C, ' + d.confidence_interval[1].toFixed(1) + '°C]';
+  document.getElementById('res-severity').textContent = d.severity;
+
+  /* Info modelo */
+  document.getElementById('res-station').textContent = d.station || '-';
+  const rmseEl = document.getElementById('res-rmse');
+  const r2El   = document.getElementById('res-r2');
+  if (rmseEl) rmseEl.textContent = (d.rmse || 1.78).toFixed(2) + '°C';
+  if (r2El)   r2El.textContent   = (d.r2   || 0.918).toFixed(3);
+}
+
+/* ── Auto-lanzar predicción inicial tras 800ms (UX: la página "ya sabe") ── */
+setTimeout(() => { scheduleLive(); }, 800);
+</script>
+{% endblock %}

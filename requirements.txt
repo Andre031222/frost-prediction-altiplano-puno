@@ -1,0 +1,50 @@
+# Frost Prediction Altiplano — analysis environment
+# DOI: 10.14569/IJACSA.2025.0160992
+#
+# Python 3.11. Versions are pinned to the environment the published results
+# were produced in.
+#   python -m venv venv && source venv/bin/activate
+#   pip install -r requirements.txt
+#
+# The web application has its own, smaller requirements file: webapp/requirements.txt
+
+# --- core ---
+numpy==1.26.4
+pandas==2.2.2
+scipy==1.14.1
+joblib==1.4.2
+
+# --- machine learning ---
+scikit-learn==1.5.2
+xgboost==2.1.1
+
+# --- deep learning ---
+tensorflow==2.20.0
+keras==3.11.3
+
+# --- statistical forecasting ---
+statsmodels==0.14.2
+pmdarima==2.0.4
+prophet==1.1.5
+
+# --- geospatial (station maps) ---
+geopandas==1.0.1
+shapely==2.0.6
+pyproj==3.7.0
+fiona==1.10.1
+
+# --- plotting ---
+matplotlib==3.8.4
+seaborn==0.13.2
+plotly==5.23.0
+
+# --- data access and I/O ---
+requests==2.32.3
+xarray==2025.9.0
+openpyxl==3.1.5
+xlsxwriter==3.2.9
+
+# --- notebooks ---
+ipykernel==6.30.1
+nbformat==5.10.4
+tqdm==4.66.5

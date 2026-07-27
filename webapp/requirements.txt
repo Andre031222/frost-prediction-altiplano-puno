@@ -1,0 +1,14 @@
+# Frost Prediction Altiplano — Webapp dependencies
+# DOI: 10.14569/IJACSA.2025.0160992
+#
+# Versions aligned with the training environment (Sep 2025).
+# Use:  pip install -r requirements.txt
+
+flask==3.0.3
+gunicorn==23.0.0
+
+# Modelo real (XGBoost corrected — post data-leakage fix)
+joblib==1.4.2
+numpy==1.26.4
+scikit-learn==1.5.2
+xgboost==2.1.1

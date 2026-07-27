@@ -1,0 +1,38 @@
+{
+  "total_records": 121199,
+  "train_records": 104377,
+  "val_records": 9490,
+  "test_records": 7163,
+  "stations": [
+    "Ayaviri",
+    "Az\u00e1ngaro",
+    "Cojata",
+    "Crucero",
+    "Crucero Alto",
+    "Desaguadero",
+    "Juli",
+    "Juliaca",
+    "Lampa",
+    "Macusani",
+    "Mazocruz",
+    "Puno",
+    "Yunguyo"
+  ],
+  "date_range": [
+    "2000-01-01",
+    "2025-07-10"
+  ],
+  "train_range": [
+    "2000-01-08",
+    "2021-12-31"
+  ],
+  "val_range": [
+    "2022-01-01",
+    "2023-12-31"
+  ],
+  "test_range": [
+    "2024-01-01",
+    "2025-07-04"
+  ],
+  "frost_percentage_total": 33.902919991089036
+}

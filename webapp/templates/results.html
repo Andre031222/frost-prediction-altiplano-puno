@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Resultados — Frost Prediction Altiplano{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Resultados</h1>
+    <p class="lead">Comparación de 12 modelos — conjunto de prueba 2024-2025</p>
+  </div>
+</div>
+
+<div class="section">
+  <div class="container">
+
+    <!-- Top metrics -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="metric-card border-top-navy">
+          <div class="m-value">1.65°C</div>
+          <div class="m-label">RMSE Ensemble</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card border-top-navy">
+          <div class="m-value">0.931</div>
+          <div class="m-label">R² Ensemble</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card border-top-navy">
+          <div class="m-value">0.87</div>
+          <div class="m-label">TSS Ensemble</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card border-top-navy">
+          <div class="m-value">35%</div>
+          <div class="m-label">Mejora vs estadísticos</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full results table -->
+    <div class="card mb-4">
+      <div class="card-header">Métricas completas — todos los modelos (ordenados por RMSE)</div>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Rk</th>
+              <th>Modelo</th>
+              <th>Categoría</th>
+              <th>RMSE (°C)</th>
+              <th>MAE (°C)</th>
+              <th>R²</th>
+              <th>Precisión</th>
+              <th>Recall</th>
+              <th>F1</th>
+              <th>TSS</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in models %}
+            <tr {% if loop.first %}class="row-best"{% endif %}>
+              <td>{{ loop.index }}</td>
+              <td>
+                <strong>{{ m.name }}</strong>
+                {% if loop.first %}<span class="ms-1 cat-badge" style="background:#dcfce7;color:#15803d;font-size:.6rem;">MEJOR</span>{% endif %}
+              </td>
+              <td><span class="cat-badge cat-{{ m.category }}">{{ m.category|title }}</span></td>
+              <td><strong>{{ "%.2f"|format(m.rmse) }}</strong></td>
+              <td>{{ "%.2f"|format(m.mae) }}</td>
+              <td>{{ "%.3f"|format(m.r2) }}</td>
+              <td>{{ "%.2f"|format(m.precision) }}</td>
+              <td>{{ "%.2f"|format(m.recall) }}</td>
+              <td>{{ "%.2f"|format(m.f1) }}</td>
+              <td>{{ "%.2f"|format(m.tss) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <div class="chart-box">
+          <h5>RMSE por modelo — todos los modelos</h5>
+          <div id="chart-rmse" style="height: 340px;"></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="chart-box">
+          <h5>Radar multimétrica — top 3 modelos</h5>
+          <div id="chart-radar" style="height: 340px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature importance + findings -->
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="chart-box">
+          <h5>Precisión vs Recall — todos los modelos</h5>
+          <div id="chart-scatter" style="height: 300px;"></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card h-100">
+          <div class="card-header">Hallazgos principales</div>
+          <div class="card-body d-flex flex-column gap-3" style="font-size: 0.86rem;">
+            <div>
+              <div class="fw-600 mb-1">Ensemble es el mejor en todas las métricas</div>
+              <div style="color: var(--muted);">RMSE = 1.65°C, R² = 0.931, TSS = 0.87. Combina XGBoost + LSTM + Random Forest mediante promedio ponderado.</div>
+            </div>
+            <hr class="divider">
+            <div>
+              <div class="fw-600 mb-1">ML/DL supera sistematicamente a metodos estadísticos</div>
+              <div style="color: var(--muted);">XGBoost (RMSE 1.78), RF (1.83) y LSTM (1.89) mejoran entre 26% y 35% sobre Holt-Winters (3.14).</div>
+            </div>
+            <hr class="divider">
+            <div>
+              <div class="fw-600 mb-1">LSTM destaca en Recall</div>
+              <div style="color: var(--muted);">Recall = 0.88 para LSTM vs 0.86 XGBoost. La memoria secuencial captura mejor los episodios de heladas consecutivas.</div>
+            </div>
+            <hr class="divider">
+            <div>
+              <div class="fw-600 mb-1">Incertidumbre cuantificada</div>
+              <div style="color: var(--muted);">Intervalo de confianza del Ensemble: ±0.80°C (bootstrap 95%). Competitivo con Talsma et al. 2023 (1.53°C, climas templados).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const models = {{ models | tojson }};
+
+// Colors by category
+const catColor = {
+  hybrid:      '#c2410c',
+  ml:          '#15803d',
+  dl:          '#7c3aed',
+  statistical: '#1d4ed8',
+};
+
+// RMSE bar chart
+const colors = models.map(m => m.name === 'Ensemble' ? '#0f2444' : catColor[m.category] || '#64748b');
+
+plot('chart-rmse', [{
+  type: 'bar',
+  x: models.map(m => m.name),
+  y: models.map(m => m.rmse),
+  marker: { color: colors },
+  text: models.map(m => m.rmse.toFixed(2)),
+  textposition: 'outside',
+  hovertemplate: '<b>%{x}</b><br>RMSE: %{y:.2f}°C<extra></extra>',
+}], {
+  yaxis: { title: 'RMSE (°C)', range: [0, 3.6] },
+  xaxis: { tickangle: -35 },
+  margin: { t: 30, r: 16, b: 90, l: 50 },
+  shapes: [{
+    type: 'line', x0: -0.5, x1: 11.5, y0: 2, y1: 2,
+    line: { color: '#b91c1c', width: 1.5, dash: 'dot' }
+  }],
+  annotations: [{
+    x: 11, y: 2.05, text: '2°C umbral',
+    showarrow: false, font: { size: 11, color: '#b91c1c' }
+  }]
+});
+
+// Radar — top 3
+const top3 = models.slice(0, 3);
+const metrics = ['RMSE_inv','precisión','recall','f1','tss','r2'];
+const labels  = ['RMSE (inv)','Precisión','Recall','F1','TSS','R²'];
+
+const radarColors = ['#0f2444','#1d4ed8','#15803d'];
+
+const radarTraces = top3.map((m, i) => ({
+  type: 'scatterpolar',
+  r: [
+    1 - (m.rmse - 1.65) / (3.14 - 1.65),
+    m.precision,
+    m.recall,
+    m.f1,
+    m.tss,
+    m.r2,
+    1 - (m.rmse - 1.65) / (3.14 - 1.65), // close
+  ],
+  theta: [...labels, labels[0]],
+  name: m.name,
+  line: { color: radarColors[i], width: 2 },
+  fill: 'toself',
+  fillcolor: radarColors[i].replace(')', ', 0.08)').replace('rgb', 'rgba'),
+  opacity: 0.9,
+}));
+
+plot('chart-radar', radarTraces, {
+  polar: {
+    radialaxis: { visible: true, range: [0, 1], tickfont: { size: 10 } },
+    angularaxis: { tickfont: { size: 11 } }
+  },
+  showlegend: true,
+  legend: { orientation: 'h', y: -0.15 },
+  margin: { t: 20, r: 20, b: 40, l: 20 },
+});
+
+// Precisión vs Recall scatter
+plot('chart-scatter', [{
+  type: 'scatter',
+  mode: 'markers+text',
+  x: models.map(m => m.recall),
+  y: models.map(m => m.precision),
+  text: models.map(m => m.name),
+  textposition: 'top center',
+  textfont: { size: 10 },
+  marker: {
+    size: models.map(m => m.f1 * 24),
+    color: models.map(m => catColor[m.category] || '#64748b'),
+    line: { color: 'white', width: 1.5 },
+    opacity: 0.85,
+  },
+  hovertemplate: '<b>%{text}</b><br>Recall: %{x:.2f}<br>Precisión: %{y:.2f}<extra></extra>',
+}], {
+  xaxis: { title: 'Recall', range: [0.6, 0.95] },
+  yaxis: { title: 'Precisión', range: [0.65, 0.95] },
+  margin: { t: 10, r: 16, b: 48, l: 50 },
+});
+</script>
+{% endblock %}

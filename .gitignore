@@ -1,0 +1,107 @@
+# ---------------------------------------------------------------------------
+# Este repositorio publica solo el material reproducible del estudio.
+# El resto (manuscrito, salidas de entrenamiento, material de difusion)
+# se mantiene en local.
+# ---------------------------------------------------------------------------
+
+# Manuscrito y material de difusion: el articulo se distribuye desde IJACSA.
+paper/
+poster/
+_local/
+
+# Salidas de las corridas y modelos entrenados (se regeneran con los notebooks).
+results/
+models/
+FrostPrediction.png
+
+# Solo se versionan las figuras que aparecen en el articulo.
+figures/*
+!figures/paper/
+
+# Material de difusion (tripticos, posters, imagenes educativas).
+scripts/
+
+# ============================================================
+# Secretos y despliegue
+# ============================================================
+deploy_*.py
+fix_*.py
+*.pem
+*.key
+.env
+.env.local
+*.env
+
+# ============================================================
+# Datos
+# ============================================================
+# Los CSV crudos de NASA POWER si se versionan (~6 MB, reproducibilidad exacta).
+# Los derivados se regeneran con los notebooks.
+data/processed/*.npy
+data/processed/*.csv
+!data/processed/*.json
+data/raw/datos_maestros_completos.csv
+data/raw/master_data.csv
+data/interim/
+
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+venv/
+.venv/
+env/
+data_wizard/
+
+# ============================================================
+# Jupyter
+# ============================================================
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ============================================================
+# Modelos y binarios pesados
+# ============================================================
+*.h5
+*.keras
+
+# ============================================================
+# Archivos comprimidos
+# ============================================================
+*.tar
+*.zip
+*.gz
+*.7z
+
+# ============================================================
+# Sistema operativo e IDE
+# ============================================================
+.DS_Store
+desktop.ini
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ============================================================
+# Herramientas de asistencia
+# ============================================================
+.claude/
+
+# ============================================================
+# Logs y temporales
+# ============================================================
+*.log
+logs/
+*.tmp
+*.bak
+~$*

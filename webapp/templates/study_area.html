@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Area de Estudio — Frost Prediction Altiplano{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Area de Estudio</h1>
+    <p class="lead">13 estaciones meteorológicas en el Altiplano de Puno, Peru (3,808–4,470 m.s.n.m.)</p>
+  </div>
+</div>
+
+<div class="section">
+  <div class="container">
+    <div class="row g-4">
+
+      <!-- Map -->
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Mapa de estaciones — Altiplano de Puno</span>
+            <span style="font-size: 0.75rem; color: var(--muted);">Haz clic en una estación para ver detalles</span>
+          </div>
+          <div class="card-body p-0">
+            <div id="map" style="border-radius: 0 0 var(--radius-lg) var(--radius-lg);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Station info panel -->
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header">Detalle de estación</div>
+          <div class="card-body" id="station-detail">
+            <div style="color: var(--muted); font-size: 0.85rem; text-align: center; padding: 40px 0;">
+              Selecciona una estación en el mapa
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stations table -->
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">Estaciones meteorológicas — características</div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Estación</th>
+                  <th>Latitud (S)</th>
+                  <th>Longitud (O)</th>
+                  <th>Elevación (m)</th>
+                  <th>T. min histórica (°C)</th>
+                  <th>Riesgo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for s in stations %}
+                <tr>
+                  <td>{{ s.id }}</td>
+                  <td><strong>{{ s.name }}</strong></td>
+                  <td>{{ "%.3f"|format(s.lat) }}</td>
+                  <td>{{ "%.3f"|format(s.lon) }}</td>
+                  <td>{{ "{:,}".format(s.elevation) }}</td>
+                  <td>{{ s.min_hist }}</td>
+                  <td>
+                    {% if s.min_hist <= -15 %}
+                      <span class="cat-badge" style="background: var(--red-bg); color: var(--red);">Muy alto</span>
+                    {% elif s.min_hist <= -10 %}
+                      <span class="cat-badge" style="background: var(--orange-bg); color: var(--orange);">Alto</span>
+                    {% elif s.min_hist <= -7 %}
+                      <span class="cat-badge" style="background: var(--amber-bg); color: var(--amber);">Moderado</span>
+                    {% else %}
+                      <span class="cat-badge" style="background: var(--blue-faint); color: var(--blue);">Bajo</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data info -->
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header">Fuente de datos</div>
+          <div class="card-body">
+            <div class="info-row">
+              <span class="info-label">Fuente</span>
+              <span class="info-value">NASA POWER (Reanalisis satelital)</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Periodo</span>
+              <span class="info-value">2000-01-01 a 2025-09-21</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Total de registros</span>
+              <span class="info-value">122,148 observaciones</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Frecuencia</span>
+              <span class="info-value">Diaria</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Resolución espacial</span>
+              <span class="info-value">0.5° x 0.5°</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">API</span>
+              <span class="info-value">power.larc.nasa.gov</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header">Características del area</div>
+          <div class="card-body">
+            <div class="info-row">
+              <span class="info-label">Rango de elevación</span>
+              <span class="info-value">3,808 – 4,470 m.s.n.m.</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Estaciones con heladas</span>
+              <span class="info-value">13 / 13</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">T. mínima extrema</span>
+              <span class="info-value">-25.7°C (Mazocruz)</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Noches de helada / ano</span>
+              <span class="info-value">Hasta 180</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Tasa de heladas promedio</span>
+              <span class="info-value">34.1% de días</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Pico estacional</span>
+              <span class="info-value">Junio – Agosto (invierno austral)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const STATIONS = {{ stations | tojson }};
+
+// Risk color
+function riskColor(minHist) {
+  if (minHist <= -15) return '#b91c1c';
+  if (minHist <= -10) return '#c2410c';
+  if (minHist <= -7)  return '#b45309';
+  return '#1d4ed8';
+}
+
+// Init map
+const map = L.map('map').setView([-15.5, -70.0], 8);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors',
+  maxZoom: 13
+}).addTo(map);
+
+// Lake Titicaca approximate polygon
+const lake = [
+  [-15.5,-70.0],[-15.3,-69.7],[-15.5,-69.4],[-15.8,-69.2],
+  [-16.1,-69.1],[-16.3,-69.2],[-16.5,-69.5],[-16.3,-69.8],
+  [-16.0,-70.0],[-15.7,-70.1],[-15.5,-70.0]
+];
+L.polygon(lake, { color: '#1d4ed8', fillColor: '#bfdbfe', fillOpacity: 0.35, weight: 1 })
+  .bindPopup('Lago Titicaca').addTo(map);
+
+// Station markers
+const detail = document.getElementById('station-detail');
+
+STATIONS.forEach(s => {
+  const color = riskColor(s.min_hist);
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,.35);"></div>`,
+    iconSize: [14, 14],
+    iconAnchor: [7, 7]
+  });
+
+  const marker = L.marker([s.lat, s.lon], { icon }).addTo(map);
+  marker.bindPopup(`<strong>${s.name}</strong><br>${s.elevation} m.s.n.m.<br>T min: ${s.min_hist}°C`);
+
+  marker.on('click', () => {
+    const risk = s.min_hist <= -15 ? 'Muy alto' : s.min_hist <= -10 ? 'Alto' : s.min_hist <= -7 ? 'Moderado' : 'Bajo';
+    detail.innerHTML = `
+      <div class="info-row"><span class="info-label">Estación</span><span class="info-value">${s.name}</span></div>
+      <div class="info-row"><span class="info-label">Latitud</span><span class="info-value">${s.lat.toFixed(3)}° S</span></div>
+      <div class="info-row"><span class="info-label">Longitud</span><span class="info-value">${s.lon.toFixed(3)}° O</span></div>
+      <div class="info-row"><span class="info-label">Elevación</span><span class="info-value">${s.elevation.toLocaleString()} m.s.n.m.</span></div>
+      <div class="info-row"><span class="info-label">T. min histórica</span><span class="info-value">${s.min_hist}°C</span></div>
+      <div class="info-row"><span class="info-label">Registros</span><span class="info-value">9,159 días</span></div>
+      <div class="info-row"><span class="info-label">Nivel de riesgo</span><span class="info-value">${risk}</span></div>
+    `;
+  });
+});
+</script>
+{% endblock %}

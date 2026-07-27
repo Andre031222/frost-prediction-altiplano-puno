@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Metodología — Frost Prediction Altiplano{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Metodología</h1>
+    <p class="lead">Pipeline de datos, ingeniería de variables, modelos y protocolo de validación</p>
+  </div>
+</div>
+
+<div class="section">
+  <div class="container">
+
+    <!-- Pipeline -->
+    <div class="section-header">
+      <h2>Pipeline de análisis</h2>
+      <p>Flujo desde datos brutos hasta evaluación final</p>
+    </div>
+    <div class="pipeline pipeline-steps-5 mb-5">
+      <div class="pipe-step">
+        <div class="pipe-num">1</div>
+        <div class="pipe-name">Descarga</div>
+        <div class="pipe-desc">NASA POWER API<br>13 estaciones<br>2000–2025</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">2</div>
+        <div class="pipe-name">Preprocesamiento</div>
+        <div class="pipe-desc">Limpieza, restricciones fisicas, combinación de estaciones</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">3</div>
+        <div class="pipe-name">Ingeniería</div>
+        <div class="pipe-desc">102 variables: rezagos, medias moviles, interacciones</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">4</div>
+        <div class="pipe-name">Modelado</div>
+        <div class="pipe-desc">Entrenamiento de 12 modelos en division temporal</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">5</div>
+        <div class="pipe-name">Evaluación</div>
+        <div class="pipe-desc">RMSE, MAE, R², Precisión, Recall, F1, TSS</div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+
+      <!-- Feature importance -->
+      <div class="col-lg-7">
+        <div class="chart-box">
+          <h5>Importancia de variables — XGBoost (top 10)</h5>
+          <div id="chart-features" style="height: 300px;"></div>
+        </div>
+      </div>
+
+      <!-- Validation protocol -->
+      <div class="col-lg-5">
+        <div class="card h-100">
+          <div class="card-header">Protocolo de validación temporal</div>
+          <div class="card-body">
+            <div class="info-row">
+              <span class="info-label">Entrenamiento</span>
+              <span class="info-value">2000–2021 (104,468 obs.)</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Validación</span>
+              <span class="info-value">2022–2023 (9,490 obs.)</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Prueba</span>
+              <span class="info-value">2024–Sep 2025 (8,190 obs.)</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Fuga de datos</span>
+              <span class="info-value">Prevenida con shift(1)</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Normalización</span>
+              <span class="info-value">Por estación (espacial)</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Helada (umbral)</span>
+              <span class="info-value">T_min &le; 0°C</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input variables -->
+      <div class="col-lg-6">
+        <div class="card">
+          <div class="card-header">Variables de entrada (NASA POWER)</div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr><th>Variable</th><th>Descripción</th><th>Unidad</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>T2M_MIN</td><td>Temperatura mínima diaria a 2m</td><td>°C</td></tr>
+                <tr><td>T2M_MAX</td><td>Temperatura máxima diaria a 2m</td><td>°C</td></tr>
+                <tr><td>T2M</td><td>Temperatura media diaria a 2m</td><td>°C</td></tr>
+                <tr><td>RH2M</td><td>Humedad relativa a 2m</td><td>%</td></tr>
+                <tr><td>WS2M</td><td>Velocidad del viento a 2m</td><td>m/s</td></tr>
+                <tr><td>PS</td><td>Presion superficial</td><td>kPa</td></tr>
+                <tr><td>PRECTOTCORR</td><td>Precipitación corregida</td><td>mm/dia</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature engineering -->
+      <div class="col-lg-6">
+        <div class="card">
+          <div class="card-header">Ingeniería de características (102 variables)</div>
+          <div class="card-body">
+            <div class="d-flex flex-column gap-2" style="font-size: 0.84rem;">
+              <div class="d-flex justify-content-between">
+                <span style="color: var(--muted);">Temporales</span>
+                <span class="fw-500">month, doy, week, season × 4, sin/cos ciclico</span>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span style="color: var(--muted);">Rezagos</span>
+                <span class="fw-500">tmin/tmax/tmean/rh/pressure/wind lag(1,2,3,7)</span>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span style="color: var(--muted);">Medias moviles</span>
+                <span class="fw-500">MA y SD a ventanas 3, 7, 14, 30 días</span>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span style="color: var(--muted);">Interacciones</span>
+                <span class="fw-500">HR×T, Presion×T, Viento×T</span>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span style="color: var(--muted);">Estaciones</span>
+                <span class="fw-500">One-hot encoding (13 variables)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model categories -->
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">Modelos comparados — justificación de selección</div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr><th>Categoría</th><th>Modelo</th><th>Justificación para el Altiplano</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td rowspan="4"><span class="cat-badge cat-statistical">Estadístico</span></td>
+                  <td>SARIMAX</td><td>Captura ciclos anuales de heladas y regresores externos</td>
+                </tr>
+                <tr><td>Holt-Winters</td><td>Triple suavizamiento para patrones estacionales complejos en gran altitud</td></tr>
+                <tr><td>Prophet</td><td>Robusto ante datos faltantes, multiples estacionalidades</td></tr>
+                <tr><td>STL+ARIMA</td><td>Separa tendencias de calentamiento del riesgo persistente de heladas</td></tr>
+                <tr>
+                  <td rowspan="3"><span class="cat-badge cat-ml">Machine Learning</span></td>
+                  <td>Random Forest</td><td>Interacciones altitud-radiacion-humedad via bootstrap</td>
+                </tr>
+                <tr><td>SVM (RBF)</td><td>Relaciones no lineales temperatura-topografia-viento</td></tr>
+                <tr><td>XGBoost</td><td>Gradient boosting optimizado para interacciones meteorológicas complejas</td></tr>
+                <tr>
+                  <td rowspan="3"><span class="cat-badge cat-dl">Deep Learning</span></td>
+                  <td>MLP</td><td>Aproximación universal para patrones de radiacion-conveccion-enfriamiento</td>
+                </tr>
+                <tr><td>LSTM</td><td>Memoria de episodios de heladas de multiples días</td></tr>
+                <tr><td>CNN-1D</td><td>Detección de patrones locales de enfriamiento radiativo rápido</td></tr>
+                <tr>
+                  <td rowspan="2"><span class="cat-badge cat-hybrid">Hibrido</span></td>
+                  <td>SARIMA+ANN</td><td>Patrones lineales + residuos no lineales</td>
+                </tr>
+                <tr><td>Ensemble</td><td>Promedio ponderado XGBoost+LSTM+RF, reduce varianza entre microclimas</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const features = {{ features | tojson }};
+
+const names  = features.map(f => f.feature);
+const values = features.map(f => f.importance);
+const colors = values.map(v =>
+  v >= 20 ? '#0f2444' : v >= 10 ? '#1d4ed8' : v >= 5 ? '#15803d' : '#64748b'
+);
+
+plot('chart-features', [{
+  type: 'bar',
+  orientation: 'h',
+  x: values,
+  y: names,
+  marker: { color: colors },
+  text: values.map(v => v.toFixed(1) + '%'),
+  textposition: 'outside',
+  hovertemplate: '<b>%{y}</b><br>Importancia: %{x:.1f}%<extra></extra>',
+}], {
+  xaxis: { title: 'Importancia (%)', range: [0, 38] },
+  yaxis: { autorange: 'reversed' },
+  margin: { t: 10, r: 60, b: 36, l: 170 },
+});
+</script>
+{% endblock %}

@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% block title %}Frost Prediction — Altiplano{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <div class="hero-badge reveal" style="--delay:.05s">
+          <i class="bi bi-journal-text"></i>
+          IJACSA Vol. 16, No. 9, 2025 &nbsp;·&nbsp; SCOPUS Q3
+        </div>
+        <h1 class="reveal" style="--delay:.1s">Predicción de Heladas<br>en el Altiplano Peruano</h1>
+        <p class="subtitle reveal" style="--delay:.18s">
+          Análisis comparativo de 12 modelos estadísticos, machine learning y deep learning
+          usando 25 años de datos NASA POWER en 13 estaciones meteorológicas
+          (3,808–4,470 m.s.n.m.).
+        </p>
+        <div class="hero-metrics reveal" style="--delay:.26s">
+          <div class="hero-metric">
+            <div class="val" data-counter="1.65" data-decimals="2" data-suffix="°C">1.65°C</div>
+            <div class="lbl">RMSE Ensemble</div>
+          </div>
+          <div class="hero-metric">
+            <div class="val" data-counter="0.931" data-decimals="3">0.931</div>
+            <div class="lbl">R²</div>
+          </div>
+          <div class="hero-metric">
+            <div class="val" data-counter="0.87" data-decimals="2">0.87</div>
+            <div class="lbl">TSS</div>
+          </div>
+          <div class="hero-metric">
+            <div class="val" data-counter="35" data-decimals="0" data-suffix="%">35%</div>
+            <div class="lbl">Mejora</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3 flex-wrap reveal" style="--delay:.34s">
+          <a href="/demo" class="btn btn-primary btn-lg">
+            <i class="bi bi-play-circle"></i> Probar predictor
+          </a>
+          <a href="/results" class="btn btn-light btn-lg">Ver resultados</a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="d-flex flex-column gap-3">
+          <div class="d-flex gap-3">
+            <div class="metric-card flex-fill reveal" style="border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:white;--delay:.2s">
+              <div class="m-value" style="color:white;" data-counter="{{ stats.stations }}" data-decimals="0">{{ stats.stations }}</div>
+              <div class="m-label" style="color:rgba(255,255,255,.45);">Estaciones</div>
+            </div>
+            <div class="metric-card flex-fill reveal" style="border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.07);--delay:.28s">
+              <div class="m-value" style="color:white;" data-counter="{{ stats.years }}" data-decimals="0">{{ stats.years }}</div>
+              <div class="m-label" style="color:rgba(255,255,255,.45);">Años de datos</div>
+            </div>
+          </div>
+          <div class="d-flex gap-3">
+            <div class="metric-card flex-fill reveal" style="border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.07);--delay:.36s">
+              <div class="m-value" style="color:white;" data-counter="{{ stats.models }}" data-decimals="0">{{ stats.models }}</div>
+              <div class="m-label" style="color:rgba(255,255,255,.45);">Modelos comparados</div>
+            </div>
+            <div class="metric-card flex-fill reveal" style="border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.07);--delay:.44s">
+              <div class="m-value" style="color:white;" data-counter="{{ stats.observations }}" data-decimals="0" data-format="locale">{{ "{:,.0f}".format(stats.observations) }}</div>
+              <div class="m-label" style="color:rgba(255,255,255,.45);">Observaciones</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Context -->
+<section class="section bg-white">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-md-6">
+        <div class="section-header reveal">
+          <h2>Contexto del problema</h2>
+          <p>Impacto de las heladas en el Altiplano de Puno</p>
+        </div>
+        <p class="mb-4 reveal" style="color:var(--muted);font-size:.9rem;line-height:1.7;--delay:.1s">
+          Las heladas son el principal peligro climático del Altiplano Peruano, afectando
+          la agricultura de subsistencia, la ganadería y la economía rural de la región Puno.
+          La elevación extrema (3,800–4,470 m.s.n.m.) produce condiciones de enfriamiento
+          radiativo nocturno severo, con hasta 180 noches de helada al año.
+        </p>
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="metric-card reveal" style="--delay:.12s">
+              <div class="m-value text-navy" data-counter="{{ stats.communities }}" data-decimals="0" data-suffix="%">{{ stats.communities }}%</div>
+              <div class="m-label">Comunidades rurales afectadas</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="metric-card reveal" style="--delay:.2s">
+              <div class="m-value text-navy">-25.7°C</div>
+              <div class="m-label">Temperatura mínima extrema (Mazocruz)</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="metric-card reveal" style="--delay:.28s">
+              <div class="m-value text-navy" data-counter="180" data-decimals="0">180</div>
+              <div class="m-label">Noches de helada por año</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="metric-card reveal" style="--delay:.36s">
+              <div class="m-value text-navy" data-counter="{{ stats.frost_rate }}" data-decimals="1" data-suffix="%">{{ stats.frost_rate }}%</div>
+              <div class="m-label">Tasa de heladas en el dataset</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="section-header reveal" style="--delay:.06s">
+          <h2>Solución propuesta</h2>
+          <p>Comparación sistemática de métodos de predicción</p>
+        </div>
+        <div class="d-flex flex-column gap-3">
+          <div class="card reveal" style="--delay:.1s">
+            <div class="card-body d-flex gap-3 align-items-start">
+              <div class="pipe-num mt-1">1</div>
+              <div>
+                <div style="font-size:.9rem;font-weight:600;">Datos NASA POWER</div>
+                <div style="font-size:.83rem;color:var(--muted);">
+                  {{ "{:,.0f}".format(stats.observations) }} observaciones diarias,
+                  {{ stats.years }} años, {{ stats.stations }} estaciones.
+                  Variables: T_min, T_max, HR, viento, presión, precipitación.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card reveal" style="--delay:.18s">
+            <div class="card-body d-flex gap-3 align-items-start">
+              <div class="pipe-num mt-1">2</div>
+              <div>
+                <div style="font-size:.9rem;font-weight:600;">102 variables ingenierizadas</div>
+                <div style="font-size:.83rem;color:var(--muted);">
+                  Rezagos (1, 2, 3, 7 días), medias móviles (3, 7, 14, 30 días),
+                  codificación cíclica estacional, interacciones físicas.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card reveal" style="--delay:.26s">
+            <div class="card-body d-flex gap-3 align-items-start">
+              <div class="pipe-num mt-1">3</div>
+              <div>
+                <div style="font-size:.9rem;font-weight:600;">12 modelos comparados</div>
+                <div style="font-size:.83rem;color:var(--muted);">
+                  Estadísticos (SARIMAX, Holt-Winters, Prophet, STL+ARIMA),
+                  ML (RF, SVM, XGBoost), DL (MLP, LSTM, CNN-1D), híbridos (SARIMA+ANN, Ensemble).
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card border-0 reveal" style="background:var(--green-bg);border:1px solid var(--green-bd) !important;--delay:.34s">
+            <div class="card-body d-flex gap-3 align-items-start">
+              <div class="pipe-num mt-1" style="background:var(--green);">4</div>
+              <div>
+                <div style="font-size:.9rem;font-weight:600;color:var(--green);">Ensemble: mejor resultado</div>
+                <div style="font-size:.83rem;color:var(--green);">
+                  RMSE = 1.65°C &nbsp;·&nbsp; R² = 0.931 &nbsp;·&nbsp; TSS = 0.87
+                  &nbsp;·&nbsp; 35% de mejora sobre métodos tradicionales.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Model categories -->
+<section class="section">
+  <div class="container">
+    <div class="section-header text-center reveal">
+      <h2>Categorías de modelos</h2>
+      <p>Los 12 modelos cubren el espectro metodológico completo para clima de alta altitud</p>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-3">
+        <div class="card h-100 reveal" style="--delay:.08s">
+          <div class="card-header d-flex align-items-center gap-2">
+            <span class="cat-badge cat-statistical">Estadístico</span>
+          </div>
+          <div class="card-body">
+            <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">
+              Capturan estacionalidad, tendencias y ciclos mediante modelos de series de tiempo.
+            </p>
+            <div class="d-flex flex-column gap-1">
+              {% for m in ['SARIMAX','Holt-Winters','Prophet','STL+ARIMA'] %}
+              <div style="font-size:.83rem;font-weight:500;">{{ m }}</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card h-100 reveal" style="--delay:.16s">
+          <div class="card-header d-flex align-items-center gap-2">
+            <span class="cat-badge cat-ml">Machine Learning</span>
+          </div>
+          <div class="card-body">
+            <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">
+              Capturan interacciones no lineales altitud-radiación-humedad.
+            </p>
+            <div class="d-flex flex-column gap-1">
+              {% for m in ['Random Forest','SVM','XGBoost'] %}
+              <div style="font-size:.83rem;font-weight:500;">{{ m }}</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card h-100 reveal" style="--delay:.24s">
+          <div class="card-header d-flex align-items-center gap-2">
+            <span class="cat-badge cat-dl">Deep Learning</span>
+          </div>
+          <div class="card-body">
+            <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">
+              Modelan dependencias temporales de episodios de heladas de múltiples días.
+            </p>
+            <div class="d-flex flex-column gap-1">
+              {% for m in ['MLP','LSTM','CNN-1D'] %}
+              <div style="font-size:.83rem;font-weight:500;">{{ m }}</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card h-100 reveal" style="--delay:.32s">
+          <div class="card-header d-flex align-items-center gap-2">
+            <span class="cat-badge cat-hybrid">Híbrido</span>
+          </div>
+          <div class="card-body">
+            <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">
+              Combina enfoques para reducir sesgo y varianza entre microclimas.
+            </p>
+            <div class="d-flex flex-column gap-1">
+              {% for m in ['SARIMA+ANN','Ensemble'] %}
+              <div style="font-size:.83rem;font-weight:500;">{{ m }}</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Hero counter trigger on page load ── */
+document.addEventListener('DOMContentLoaded', function () {
+  const counters = document.querySelectorAll('[data-counter]');
+
+  function runCounter(el) {
+    if (el.dataset.animated) return;
+    el.dataset.animated = '1';
+    const target   = parseFloat(el.dataset.counter);
+    const decimals = parseInt(el.dataset.decimals  || '0');
+    const suffix   = el.dataset.suffix             || '';
+    const isLocale = el.dataset.format === 'locale';
+    const duration = 1400;
+    const start    = performance.now();
+
+    function step(now) {
+      const p    = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const val  = target * ease;
+      if (isLocale) {
+        el.textContent = Math.round(val).toLocaleString() + suffix;
+      } else {
+        el.textContent = val.toFixed(decimals) + suffix;
+      }
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* hero metrics: fire on reveal (IntersectionObserver already marks .visible) */
+  const heroMetrics = document.querySelector('.hero-metrics');
+  if (heroMetrics) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        e.target.querySelectorAll('[data-counter]').forEach(runCounter);
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.3 });
+    io.observe(heroMetrics);
+  }
+
+  /* all other metric-card counters: fire on scroll reveal */
+  document.querySelectorAll('.metric-card [data-counter]').forEach(el => {
+    const card = el.closest('.metric-card');
+    if (!card) return;
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        runCounter(e.target.querySelector('[data-counter]') || e.target);
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.4 });
+    io.observe(card);
+  });
+});
+</script>
+{% endblock %}
